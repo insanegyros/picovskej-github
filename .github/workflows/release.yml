@@ -1,20 +1,13 @@
-name: Releas
+name: Build Release
 
 on:
+  workflow_dispatch:
   push:
-    tags:
-      - '*'
+    branches: [ master ]
 
 jobs:
-  publish-release:
-    if: github.repository == 'k1tbyte/Wand-Enhancer'
+  build:
     runs-on: windows-latest
-    permissions:
-      contents: write
-
-    env:
-      RELEASE_VERSION: ${{ github.ref_name }}
-
     steps:
       - uses: actions/checkout@v5
         with:
@@ -30,26 +23,15 @@ jobs:
           cache: pnpm
           cache-dependency-path: web-panel/pnpm-lock.yaml
 
-      - name: Validate release metadata
-        shell: pwsh
-        run: ./scripts/validate-release-metadata.ps1 -ExpectedVersion $env:RELEASE_VERSION
-
-      - name: Extract release notes from changelog
-        shell: pwsh
-        run: ./scripts/get-changelog-section.ps1 -Version $env:RELEASE_VERSION -OutputPath release-notes.md
-
       - name: Build release
         shell: pwsh
         run: ./build.ps1 -Configuration Release
 
-      - name: Publish GitHub release
-        uses: softprops/action-gh-release@v2
+      - name: Upload built files
+        uses: actions/upload-artifact@v4
         with:
-          name: ${{ github.ref_name }}
-          tag_name: ${{ github.ref_name }}
-          body_path: release-notes.md
-          files: CHANGELOG.md
-          fail_on_unmatched_files: true
-          # RC tags must not replace the latest stable release.
-          prerelease: ${{ contains(github.ref_name, '-') }}
-          make_latest: ${{ !contains(github.ref_name, '-') }}
+          name: Wand-Enhancer-Release
+          path: |
+            **/*.exe
+            !**/obj/**
+            !**/node_modules/**
